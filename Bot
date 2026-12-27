@@ -1,0 +1,79 @@
+
+import discord
+from discord.ext import commands
+from discord import app_commands
+
+TOKEN = "PUT_YOUR_TOKEN_HERE"
+
+intents = discord.Intents.default()
+bot = commands.Bot(command_prefix="!", intents=intents)
+
+async def create_server(guild):
+    categories = {
+        "📌・INFORMATION": ["📜・rules", "📢・announcements", "👋・welcome"],
+        "💬・COMMUNITY": ["💭・general", "📸・media", "🎮・gaming"],
+        "🔊・VOICE": ["🔊・General", "🎵・Music", "🌙・Chill"],
+        "🛡️・STAFF": ["🔒・staff-chat", "📋・logs"]
+    }
+
+    for name, channels in categories.items():
+        category = discord.utils.get(guild.categories, name=name)
+        if category is None:
+            category = await guild.create_category(name)
+
+        for channel_name in channels:
+            if not discord.utils.get(category.text_channels, name=channel_name):
+                await guild.create_text_channel(
+                    channel_name, category=category
+                )
+
+    roles = ["Owner", "Admin", "Moderator", "Member", "VIP"]
+
+    for role_name in roles:
+        if not discord.utils.get(guild.roles, name=role_name):
+            await guild.create_role(name=role_name)
+
+class SetupButton(discord.ui.View):
+    @discord.ui.button(
+        label="Create Server",
+        style=discord.ButtonStyle.primary,
+        emoji="🖤"
+    )
+    async def setup(self, interaction, button):
+        if not interaction.user.guild_permissions.manage_guild:
+            return await interaction.response.send_message(
+                "You need Manage Server permission.",
+                ephemeral=True
+            )
+
+        await interaction.response.send_message(
+            "Creating your server...",
+            ephemeral=True
+        )
+        await create_server(interaction.guild)
+
+        await interaction.followup.send(
+            "ALLESSIA setup completed! 🖤",
+            ephemeral=True
+        )
+
+@bot.event
+async def on_ready():
+    await bot.tree.sync()
+    print(f"ALLESSIA is online: {bot.user}")
+
+@bot.tree.command(name="setup", description="Create your server")
+async def setup(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        "Welcome to ALLESSIA Server Creator!",
+        view=SetupButton()
+    )
+
+@bot.tree.command(name="panel", description="Open creator panel")
+async def panel(interaction: discord.Interaction):
+    await interaction.response.send_message(
+        "Choose your server setup:",
+        view=SetupButton()
+    )
+
+bot.run(TOKEN)
